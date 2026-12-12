@@ -1,7 +1,13 @@
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Weather
+from app.models import Weather, Wind
+
+# колонки, які живуть у таблиці wind
+WIND_FIELDS = (
+    "wind_mph", "wind_kph", "wind_degree", "wind_direction",
+    "gust_mph", "gust_kph", "should_go_outside",
+)
 
 
 class WeatherRepository:
@@ -12,4 +18,13 @@ class WeatherRepository:
         return self.session.scalar(select(func.count()).select_from(Weather))
 
     def add_many(self, rows: list[dict]) -> None:
-        self.session.execute(insert(Weather), rows)
+        # кожен рядок CSV ділимо на дві частини: загальна погода і вітер
+        objects = []
+        for row in rows:
+            wind = Wind(**{field: row[field] for field in WIND_FIELDS})
+            weather_data = {k: v for k, v in row.items() if k not in WIND_FIELDS}
+            # передаючи wind=..., ми пов'язуємо обидва об'єкти:
+            # SQLAlchemy сам запише weather, візьме його id і підставить у wind.weather_id
+            objects.append(Weather(**weather_data, wind=wind))
+        self.session.add_all(objects)
+        self.session.flush()  # відправляємо запис у базу (без фіксації)

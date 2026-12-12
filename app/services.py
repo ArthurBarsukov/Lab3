@@ -4,6 +4,10 @@ from sqlalchemy.orm import Session
 from app.models import WindDirection
 from app.repository import WeatherRepository
 
+# межі, за яких виходити на вулицю ще можна: 36 км/год = 10 м/с, 54 км/год = 15 м/с
+MAX_WIND_KPH = 36
+MAX_GUST_KPH = 54
+
 COLUMNS = [
     "country", "location_name", "last_updated", "sunrise",
     "wind_mph", "wind_kph", "wind_degree", "wind_direction",
@@ -20,6 +24,7 @@ def read_csv(path: str) -> list[dict]:
 
     records = df.to_dict("records")
     for row in records:
+        row["should_go_outside"] = can_go_outside(row["wind_kph"], row["gust_kph"])
         if pd.isna(row["sunrise"]):
             row["sunrise"] = None
     return records
@@ -36,3 +41,8 @@ def load_csv_to_db(path: str, session: Session, batch_size: int = 10000) -> int:
         repo.add_many(records[start:start + batch_size])
     session.commit()
     return len(records)
+
+def can_go_outside(wind_kph: float, gust_kph: float) -> bool:
+    """Формула для колонки "Чи варто виходити на вулицю".
+    True (так), якщо і вітер, і пориви не сильніші за встановлені межі."""
+    return bool(wind_kph <= MAX_WIND_KPH and gust_kph <= MAX_GUST_KPH)

@@ -31,7 +31,6 @@ class Base(DeclarativeBase):
     pass
 
 
-# передаючи класу weather Base, ми говоримо що це таблиця
 class Weather(Base):
     __tablename__ = "weather"
 
@@ -40,6 +39,9 @@ class Weather(Base):
     location_name: Mapped[str] = mapped_column(String(100))
     last_updated: Mapped[datetime]
     sunrise: Mapped[time | None]
+
+    # зв'язок з таблицею wind: через weather.wind можна дістати вітер цього запису
+    wind: Mapped["Wind"] = relationship(back_populates="weather")
 
 
 class Wind(Base):
@@ -59,3 +61,8 @@ class Wind(Base):
     )
     gust_mph: Mapped[float]
     gust_kph: Mapped[float]
+    # відповідь на питання "Чи варто виходити на вулицю": True - так, False - ні
+    should_go_outside: Mapped[bool]
+
+    # зворотний зв'язок: через wind.weather можна дістати запис погоди
+    weather: Mapped["Weather"] = relationship(back_populates="wind")
