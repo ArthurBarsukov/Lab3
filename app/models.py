@@ -1,8 +1,8 @@
 import enum # вбудована бібілотека, яка дозволяє нам створювати окремі ізольовані типи даних
 from datetime import date, datetime, time
 
-from sqlalchemy import Enum, String
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import Enum, ForeignKey, String
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 class WindDirection(enum.Enum): # створюємо список з проміжними значеннями 
     N = "N"
@@ -33,21 +33,28 @@ class Base(DeclarativeBase):
 
 # передаючи класу weather Base, ми говоримо що це таблиця
 class Weather(Base):
-    __tablename__ = "weather" # name a table 
+    __tablename__ = "weather"
 
-    id: Mapped[int] = mapped_column(primary_key=True) # mapped - оголошує саму назву колонки з типом даних, mapped_column - це як доп налаштування
+    id: Mapped[int] = mapped_column(primary_key=True)
     country: Mapped[str] = mapped_column(String(100))
     location_name: Mapped[str] = mapped_column(String(100))
     last_updated: Mapped[datetime]
     sunrise: Mapped[time | None]
 
+
+class Wind(Base):
+    __tablename__ = "wind"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # посилання на рядок у weather: "до якої погоди належить цей вітер"
+    weather_id: Mapped[int] = mapped_column(
+        ForeignKey("weather.id", ondelete="CASCADE"), unique=True
+    )
+
     wind_mph: Mapped[float]
     wind_kph: Mapped[float]
     wind_degree: Mapped[int]
-
-    # тут відбувається теж саме, але ми задаємо вже створений наш тип даних
-    # а в середині налаштування, обираємо те, як наша база буде сприймати і зберігати ці дані
-    wind_direction: Mapped[WindDirection] = mapped_column( 
+    wind_direction: Mapped[WindDirection] = mapped_column(
         Enum(WindDirection, name="wind_direction_enum")
     )
     gust_mph: Mapped[float]
