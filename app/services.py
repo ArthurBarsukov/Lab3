@@ -1,7 +1,9 @@
+from datetime import date
+
 import pandas as pd
 from sqlalchemy.orm import Session
 
-from app.models import WindDirection
+from app.models import Weather, WindDirection
 from app.repository import WeatherRepository
 
 # межі, за яких виходити на вулицю ще можна: 36 км/год = 10 м/с, 54 км/год = 15 м/с
@@ -46,3 +48,7 @@ def can_go_outside(wind_kph: float, gust_kph: float) -> bool:
     """Формула для колонки "Чи варто виходити на вулицю".
     True (так), якщо і вітер, і пориви не сильніші за встановлені межі."""
     return bool(wind_kph <= MAX_WIND_KPH and gust_kph <= MAX_GUST_KPH)
+
+def find_weather(session: Session, country: str, day: date, location: str | None = None) -> list[Weather]:
+    """Пошук погоди за країною, датою та (за бажанням) містом."""
+    return WeatherRepository(session).find(country.strip(), day, location.strip() if location else None)

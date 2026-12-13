@@ -1,5 +1,7 @@
+from datetime import date, datetime, timedelta
+
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models import Weather, Wind
 
@@ -28,3 +30,19 @@ class WeatherRepository:
             objects.append(Weather(**weather_data, wind=wind))
         self.session.add_all(objects)
         self.session.flush()  # відправляємо запис у базу (без фіксації)
+
+    def find(self, country: str, day: date, location: str | None = None) -> list[Weather]:
+        # межі доби: від 00:00 цього дня до 00:00 наступного
+        start = datetime.combine(day, datetime.min.time())
+        end = start + timedelta(days=1)
+
+        query = (
+            select(Weather)
+            .options(joinedload(Weather.wind))  # одразу підтягуємо вітер з таблиці wind
+            .where(func.lower(Weather.country) == country.lower())
+            .where(Weather.last_updated >= start, Weather.last_updated < end)
+            .order_by(Weather.location_name, Weather.last_updated)
+        )
+        if location:
+            query = query.where(func.lower(Weather.location_name) == location.lower())
+        return list(self.session.scalars(query).all())
